@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Galaxy Fibre — 2026 Marketing Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #060C1A;
+    --surface: #0C1528;
+    --surface2: #111D33;
+    --border: #1A2A45;
+    --border2: #243552;
+    --blue: #38BDF8;
+    --blue-dim: #0EA5E9;
+    --blue-glow: rgba(56,189,248,0.15);
+    --green: #34D399;
+    --green-dim: #10B981;
+    --amber: #FBBF24;
+    --red: #F87171;
+    --purple: #A78BFA;
+    --text: #E2E8F0;
+    --text-muted: #64748B;
+    --text-dim: #94A3B8;
+    --font: 'Outfit', sans-serif;
+    --mono: 'DM Mono', monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; }
+
+  /* ── NAV ── */
+  .topbar {
+    display: flex; align-items: center; gap: 16px;
+    padding: 0 24px; height: 58px;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg, var(--blue), var(--blue-dim)); border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .logo-text { font-size: 15px; font-weight: 700; letter-spacing: -0.3px; }
+  .logo-sub { font-size: 11px; color: var(--text-muted); font-weight: 400; letter-spacing: 1px; text-transform: uppercase; }
+  .nav-tabs { display: flex; gap: 2px; margin-left: 24px; }
+  .tab-btn {
+    padding: 6px 16px; border-radius: 6px; border: none; cursor: pointer;
+    font-family: var(--font); font-size: 13px; font-weight: 500;
+    background: transparent; color: var(--text-muted);
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .tab-btn:hover { color: var(--text); background: var(--surface2); }
+  .tab-btn.active { background: var(--blue-glow); color: var(--blue); border: 1px solid rgba(56,189,248,0.25); }
+  .updated-badge { margin-left: auto; font-size: 11px; color: var(--text-muted); font-family: var(--mono); }
+
+  /* ── LAYOUT ── */
+  .page { display: none; padding: 24px; max-width: 1400px; margin: 0 auto; animation: fadeIn 0.2s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .section-label {
+    font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-muted);
+    font-family: var(--mono); margin-bottom: 12px; margin-top: 28px;
+  }
+  .section-label:first-child { margin-top: 0; }
+
+  /* ── KPI GRID ── */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .kpi-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px 20px; position: relative; overflow: hidden;
+  }
+  .kpi-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--accent, var(--blue));
+  }
+  .kpi-card .kpi-label { font-size: 11px; color: var(--text-muted); letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 8px; }
+  .kpi-card .kpi-value { font-size: 28px; font-weight: 700; font-family: var(--mono); color: var(--text); line-height: 1; }
+  .kpi-card .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 6px; }
+  .kpi-card.green { --accent: var(--green); }
+  .kpi-card.amber { --accent: var(--amber); }
+  .kpi-card.purple { --accent: var(--purple); }
+  .kpi-card.red { --accent: var(--red); }
+
+  /* ── CHARTS ── */
+  .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .chart-grid.thirds { grid-template-columns: 2fr 1fr; }
+  .chart-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 20px; position: relative;
+  }
+  .chart-card.full { grid-column: 1 / -1; }
+  .chart-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .chart-sub { font-size: 11px; color: var(--text-muted); margin-bottom: 16px; }
+  .chart-wrap { position: relative; }
+
+  /* ── TABLES ── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    padding: 10px 14px; text-align: left; font-size: 10px; letter-spacing: 1px;
+    text-transform: uppercase; color: var(--text-muted); font-weight: 500;
+    border-bottom: 1px solid var(--border); font-family: var(--mono);
+    white-space: nowrap; background: var(--surface2);
+  }
+  td {
+    padding: 10px 14px; border-bottom: 1px solid var(--border);
+    font-family: var(--mono); font-size: 12px; color: var(--text-dim);
+    white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(56,189,248,0.04); }
+  .num { text-align: right; }
+  .pill {
+    display: inline-block; padding: 2px 8px; border-radius: 4px;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.5px;
+  }
+  .pill.blue { background: var(--blue-glow); color: var(--blue); border: 1px solid rgba(56,189,248,0.2); }
+  .pill.green { background: rgba(52,211,153,0.12); color: var(--green); border: 1px solid rgba(52,211,153,0.2); }
+  .pill.amber { background: rgba(251,191,36,0.12); color: var(--amber); border: 1px solid rgba(251,191,36,0.2); }
+  .pill.red { background: rgba(248,113,113,0.12); color: var(--red); border: 1px solid rgba(248,113,113,0.2); }
+  .pill.purple { background: rgba(167,139,250,0.12); color: var(--purple); border: 1px solid rgba(167,139,250,0.2); }
+
+  /* ── MARKET SELECTOR ── */
+  .select-wrap { margin-bottom: 20px; }
+  select {
+    background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px;
+    color: var(--text); font-family: var(--font); font-size: 13px; font-weight: 500;
+    padding: 8px 14px; cursor: pointer; outline: none;
+    -webkit-appearance: none; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center;
+    padding-right: 32px;
+  }
+  select:focus { border-color: var(--blue); }
+
+  /* ── STRATEGY ── */
+  .strategy-header { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 24px; margin-bottom: 16px; }
+  .strategy-title { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .strategy-meta { font-size: 12px; color: var(--text-muted); font-family: var(--mono); margin-bottom: 16px; }
+  .strategy-pillars { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 16px; }
+  .pillar { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+  .pillar-icon { font-size: 20px; margin-bottom: 8px; }
+  .pillar-title { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .pillar-text { font-size: 11px; color: var(--text-dim); line-height: 1.6; }
+
+  .strat-section { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-bottom: 12px; }
+  .strat-section h3 { font-size: 13px; font-weight: 600; color: var(--blue); margin-bottom: 12px; }
+  .strat-kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .strat-kpi { background: var(--surface2); border-radius: 8px; padding: 12px; border: 1px solid var(--border); }
+  .strat-kpi .label { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .strat-kpi .val { font-size: 20px; font-weight: 700; font-family: var(--mono); }
+  .strat-list { list-style: none; }
+  .strat-list li { padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--text-dim); display: flex; gap: 8px; }
+  .strat-list li:last-child { border-bottom: none; }
+  .strat-list li::before { content: '→'; color: var(--blue); flex-shrink: 0; }
+
+  /* ── BUDGET TABLE ── */
+  .budget-category { color: var(--text); font-weight: 500; }
+  .budget-zero { color: var(--text-muted) !important; }
+  .budget-total { font-weight: 600; font-size: 13px; color: var(--blue) !important; background: rgba(56,189,248,0.05) !important; }
+  td.budget-total { color: var(--blue) !important; }
+
+  /* ── UPDATE GUIDE ── */
+  .update-guide {
+    background: var(--surface2); border: 1px dashed var(--border2); border-radius: 8px;
+    padding: 16px 20px; font-size: 11px; color: var(--text-muted); font-family: var(--mono);
+    line-height: 1.8; margin-bottom: 20px;
+  }
+  .update-guide strong { color: var(--amber); }
+
+  /* ── DIVIDER ── */
+  .divider { height: 1px; background: var(--border); margin: 24px 0; }
+
+  /* ── MARKET STAT GRID ── */
+  .mkt-stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+  .mkt-stat { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+  .mkt-stat .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); margin-bottom: 6px; }
+  .mkt-stat .value { font-size: 22px; font-weight: 700; font-family: var(--mono); }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════ TOPBAR ═══════════════════════ -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <div>
+      <div class="logo-text">Galaxy Fibre</div>
+      <div class="logo-sub">Marketing Dashboard</div>
+    </div>
+  </div>
+  <nav class="nav-tabs">
+    <button class="tab-btn active" onclick="showTab('overview')">📊 Overview</button>
+    <button class="tab-btn" onclick="showTab('markets')">🗺 By Market</button>
+    <button class="tab-btn" onclick="showTab('directmail')">📮 Direct Mail</button>
+    <button class="tab-btn" onclick="showTab('budget')">💰 2026 Budget</button>
+    <button class="tab-btn" onclick="showTab('strategies')">📋 Strategies</button>
+  </nav>
+  <div class="updated-badge">Data as of: <span id="dataDate">2025 Full Year</span> &nbsp;|&nbsp; v1.0</div>
+</div>
+
+<!-- ═══════════════════════ PAGE: OVERVIEW ═══════════════════════ -->
+<div class="page active" id="page-overview">
+
+  <div class="section-label">2025 Annual Performance — All Markets</div>
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="kpi-label">Total Spend</div><div class="kpi-value">$126K</div><div class="kpi-sub">$126,208.34 all markets incl. shared</div></div>
+    <div class="kpi-card green"><div class="kpi-label">Total Sales</div><div class="kpi-value">921</div><div class="kpi-sub">Across Brooks, YorkNet, Haileybury, White River</div></div>
+    <div class="kpi-card amber"><div class="kpi-label">Avg. CAC</div><div class="kpi-value">$137</div><div class="kpi-sub">$137.03 blended across all months</div></div>
+    <div class="kpi-card purple"><div class="kpi-label">Active Markets</div><div class="kpi-value">5</div><div class="kpi-sub">+Rainy River launching 2026</div></div>
+    <div class="kpi-card"><div class="kpi-label">Agency Retainer</div><div class="kpi-value">$48K</div><div class="kpi-sub">$4,000/mo × 12 months</div></div>
+    <div class="kpi-card green"><div class="kpi-label">Commission Paid</div><div class="kpi-value">$49K</div><div class="kpi-sub">$48,976.36 total</div></div>
+    <div class="kpi-card amber"><div class="kpi-label">Email Platform</div><div class="kpi-value">$2.6K</div><div class="kpi-sub">$2,564.77 annual</div></div>
+    <div class="kpi-card red"><div class="kpi-label">Peak CAC Month</div><div class="kpi-value">$208</div><div class="kpi-sub">November 2025</div></div>
+  </div>
+
+  <div class="section-label" style="margin-top:28px">Monthly Spend & Sales</div>
+  <div class="chart-card">
+    <div class="chart-title">Total Monthly Spend vs. Sales Volume</div>
+    <div class="chart-sub">All markets combined — 2025</div>
+    <div class="chart-wrap"><canvas id="overviewChart" height="90"></canvas></div>
+  </div>
+
+  <div class="section-label">Market Comparison</div>
+  <div class="chart-grid">
+    <div class="chart-card">
+      <div class="chart-title">Spend by Market</div>
+      <div class="chart-sub">Direct market-attributed expenses only</div>
+      <div class="chart-wrap"><canvas id="spendByMarket" height="180"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">CAC by Market</div>
+      <div class="chart-sub">Cost per acquisition — lower is better</div>
+      <div class="chart-wrap"><canvas id="cacByMarket" height="180"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section-label">Monthly CAC Trend</div>
+  <div class="chart-card">
+    <div class="chart-title">Customer Acquisition Cost — Monthly</div>
+    <div class="chart-sub">Blended across all markets 2025 · Target: keep below $150</div>
+    <div class="chart-wrap"><canvas id="cacTrend" height="75"></canvas></div>
+  </div>
+
+  <div class="section-label">Expense Breakdown — Master Summary</div>
+  <div class="chart-card">
+    <div class="table-wrap">
+      <table id="masterTable"></table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ PAGE: BY MARKET ═══════════════════════ -->
+<div class="page" id="page-markets">
+  <div class="select-wrap">
+    <select id="marketSelect" onchange="renderMarket()">
+      <option value="brooks">Brooks, Alberta</option>
+      <option value="yorknet">YorkNet — York Region</option>
+      <option value="haileybury">Temiskaming Shores (Haileybury)</option>
+      <option value="whiteriver">White River</option>
+      <option value="rainyriver">Rainy River</option>
+    </select>
+  </div>
+  <div id="marketContent"></div>
+</div>
+
+<!-- ═══════════════════════ PAGE: DIRECT MAIL ═══════════════════════ -->
+<div class="page" id="page-directmail">
+  <div class="section-label">Direct Mail Campaign Tracker — 2025</div>
+  <div class="update-guide">
+    <strong>TO UPDATE MONTHLY:</strong> Add new rows to the <code>DIRECT_MAIL</code> array in the &lt;script&gt; section below.
+    Each row: <code>{ market, campaign, drop, volume, cost, pageViews, qrScans, signups, notes }</code>
+  </div>
+
+  <div class="kpi-grid" style="margin-bottom:20px">
+    <div class="kpi-card"><div class="kpi-label">Total Drops</div><div class="kpi-value" id="dm-drops">12</div><div class="kpi-sub">Across all markets</div></div>
+    <div class="kpi-card green"><div class="kpi-label">Total Sign-ups</div><div class="kpi-value" id="dm-signups">—</div><div class="kpi-sub">From tracked campaigns</div></div>
+    <div class="kpi-card amber"><div class="kpi-label">Total Spend</div><div class="kpi-value" id="dm-spend">—</div><div class="kpi-sub">All campaigns</div></div>
+    <div class="kpi-card purple"><div class="kpi-label">Avg. CPA</div><div class="kpi-value" id="dm-cpa">—</div><div class="kpi-sub">Cost per sign-up</div></div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Campaigns by Market</div>
+    <div class="chart-sub">Sign-ups and CPA per drop</div>
+    <div class="chart-wrap"><canvas id="dmChart" height="80"></canvas></div>
+  </div>
+
+  <div class="section-label" style="margin-top:20px">All Campaigns</div>
+  <div class="chart-card">
+    <div class="table-wrap">
+      <table id="dmTable"></table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ PAGE: BUDGET ═══════════════════════ -->
+<div class="page" id="page-budget">
+  <div class="section-label">2026 Budget Estimate — Brooks, Alberta</div>
+  <div class="update-guide">
+    <strong>TO UPDATE:</strong> Edit the <code>BUDGET_2026</code> array in the &lt;script&gt; section.
+    Each category has 12 monthly values (Jan–Dec). The dashboard auto-calculates totals.
+  </div>
+
+  <div class="kpi-grid" style="margin-bottom:20px">
+    <div class="kpi-card"><div class="kpi-label">Base Plan Total</div><div class="kpi-value" id="bgt-total">—</div><div class="kpi-sub">All activated line items</div></div>
+    <div class="kpi-card green"><div class="kpi-label">Monthly Avg.</div><div class="kpi-value" id="bgt-avg">—</div><div class="kpi-sub">Base plan / 12 months</div></div>
+    <div class="kpi-card amber"><div class="kpi-label">Largest Month</div><div class="kpi-value" id="bgt-peak">—</div><div class="kpi-sub">Highest single month</div></div>
+    <div class="kpi-card purple"><div class="kpi-label">Meta Ads (Always-on)</div><div class="kpi-value">$18K</div><div class="kpi-sub">$1,500/mo × 12</div></div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="chart-card">
+      <div class="chart-title">Monthly Budget by Category</div>
+      <div class="chart-sub">Stacked spend per month — 2026 Base Plan</div>
+      <div class="chart-wrap"><canvas id="budgetMonthly" height="180"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Category Share of Budget</div>
+      <div class="chart-sub">Total 2026 allocation</div>
+      <div class="chart-wrap"><canvas id="budgetPie" height="180"></canvas></div>
+    </div>
+  </div>
+
+  <div class="section-label">Monthly Budget Breakdown Table</div>
+  <div class="chart-card">
+    <div class="table-wrap">
+      <table id="budgetTable"></table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ PAGE: STRATEGIES ═══════════════════════ -->
+<div class="page" id="page-strategies">
+  <div class="select-wrap">
+    <select id="strategySelect" onchange="renderStrategy()">
+      <option value="brooks">Brooks, Alberta</option>
+      <option value="yorknet">YorkNet — York Region</option>
+      <option value="haileybury">Temiskaming Shores (Haileybury)</option>
+      <option value="whiteriver">White River</option>
+      <option value="rainyriver">Rainy River</option>
+    </select>
+  </div>
+  <div id="strategyContent"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+                            DATA SECTION
+     ══════════════════════════════════════════════════════════════════
+     UPDATE THIS SECTION MONTHLY WITH NEW FIGURES FROM YOUR TRACKERS
+     ══════════════════════════════════════════════════════════════════ -->
+<script>
+/* ═══════════════════════════════════════════════
+   MASTER EXPENSE DATA — 2025 Actual
+   Source: GF_Marketing_Expense___Analytics_Report
+   ═══════════════════════════════════════════════ */
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+const MASTER = {
+  expenses: {
+    'Printing / Mktg Materials': [307.12, 0, 507.98, 69.67, 167, 1238.57, 318.94, 432.89, 0, 156.16, 163.43, 0],
+    'Direct Mail':              [1201.18, 0, 925, 280.35, 925, 925, 1825, 925, 0, 0, 0, 0],
+    'Billboards / OOH':         [0, 425, 425, 425, 425, 775, 425, 1275, 425, 1155, 750, 750],
+    'Digital Ad Spend':         [0, 0, 402, 597, 580, 612, 546, 406, 241.28, 309.54, 496.27, 345.98],
+    'Radio':                    [0, 0, 0, 0, 0, 0, 0, 0, 0, 887.05, 0, 0],
+    'Sponsorship / Events':     [0, 0, 0, 0, 0, 500, 79.07, 0, 500, 64.2, 0, 0],
+    'Branded Collateral':       [0, 0, 0, 0, 0, 943.5, 0, 0, 0, 0, 0, 0],
+    'Travel':                   [0, 0, 0, 627.4, 588.01, 0, 3606.93, 0, 0, 0, 0, 0],
+    'Commission':               [3820.5, 3300.72, 3319.65, 4453.74, 2784.53, 4559.93, 5139.5, 5269.09, 5251.25, 4341.81, 5126.39, 1609.25],
+    'Email Marketing Platform': [200.11, 196.86, 134.88, 280.9, 217.13, 212.63, 213.72, 214.49, 214.54, 218.31, 218.46, 242.74],
+    'Agency Retainer':          [4000, 4000, 4000, 4000, 4000, 4000, 4000, 4000, 4000, 4000, 4000, 4000],
+    'Address Complete Credits': [0, 0, 0, 960.5, 0, 0, 0, 0, 0, 0, 0, 0],
+  },
+  totals: [9221.79, 7922.58, 9206.53, 11624.89, 9519.67, 12528.06, 15835.22, 12089.58, 10632.07, 10975.91, 10591.12, 6947.97],
+  sales:  [80, 60, 85, 89, 85, 84, 105, 85, 83, 80, 51, 34],
+  cac:    [115.27, 132.04, 108.31, 130.62, 111.99, 149.14, 150.81, 142.23, 128.10, 137.20, 207.67, 204.35],
+};
+
+/* ═══════════════════════════════════════════════
+   PER-MARKET DATA — 2025 Actual
+   ═══════════════════════════════════════════════ */
+const MARKETS = {
+  brooks: {
+    label: 'Brooks, Alberta',
+    color: '#38BDF8',
+    total: 19570.61, sales: 393, cac: 49.80,
+    footprint: '~5,140 dwellings', activations2025: 222, penetration: '17.5%',
+    monthlyTotals: [2115.12, 1900, 1776, 1952, 378.05, 1228, 3750.09, 1433, 1064, 1891.2, 2083.15, 0],
+    monthlySales:  [45, 43, 53, 59, 46, 22, 41, 31, 11, 22, 15, 5],
+    monthlyCAC:    [47.00, 44.19, 33.51, 33.08, 8.22, 55.82, 91.47, 46.23, 96.73, 85.96, 138.88, 0],
+    expenses: {
+      'Printing / Mktg Materials': [307.12, 0, 0, 0, 14.05, 0, 0, 0, 0, 0, 82.15, 0],
+      'Direct Mail':               [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      'Billboards / OOH':          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      'Digital Ad Spend':          [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      'Sponsorship / Events':      [0, 0, 0, 0, 0, 0, 0, 0, 0, 64.2, 0, 0],
+      'Travel':                    [0, 0, 0, 0, 0, 0, 2345.09, 0, 0, 0, 0, 0],
+      'Commission':                [1808, 1900, 1776, 1952, 364, 1228, 1405, 1433, 1064, 1827, 2001, 0],
+    },
+  },
+  yorknet: {
+    label: 'YorkNet — York Region',
+    color: '#34D399',
+    total: 29936.68, sales: 409, cac: 73.19,
+    footprint: '3,332 eligible addresses', activations2025: 358, penetration: '~10.7%',
+    monthlyTotals: [1831, 886, 1086, 2347.67, 2165.95, 4477.95, 3644.07, 3890.6, 3820, 2177.16, 2368.28, 1242],
+    monthlySales:  [33, 11, 22, 22, 29, 50, 36, 43, 58, 52, 30, 23],
+    monthlyCAC:    [55.48, 80.55, 49.36, 106.71, 74.69, 89.56, 101.22, 90.48, 65.86, 41.87, 78.94, 54.00],
+    expenses: {
+      'Printing / Mktg Materials': [0, 0, 0, 69.67, 152.95, 497.45, 0, 385.6, 0, 156.16, 81.28, 0],
+      'Sponsorship / Events':      [0, 0, 0, 0, 0, 0, 79.07, 0, 0, 0, 0, 0],
+      'Branded Collateral':        [0, 0, 0, 0, 0, 943.5, 0, 0, 0, 0, 0, 0],
+      'Commission':                [1831, 886, 1086, 2278, 2013, 3037, 3565, 3505, 3820, 2021, 2287, 1242],
+    },
+  },
+  haileybury: {
+    label: 'Temiskaming Shores (Haileybury)',
+    color: '#FBBF24',
+    total: 21068.35, sales: 87, cac: 242.16,
+    footprint: '1,282 eligible addresses', activations2025: 41, penetration: '3.2%',
+    monthlyTotals: [925, 425, 2259.98, 1649.4, 1930, 3553.12, 3476.78, 2606, 1166.28, 1621.59, 1246.27, 1095.98],
+    monthlySales:  [1, 3, 6, 7, 8, 6, 28, 10, 8, 3, 3, 4],
+    monthlyCAC:    [925, 141.67, 376.66, 235.63, 241.25, 592.19, 124.17, 260.60, 145.79, 540.53, 415.42, 273.99],
+    expenses: {
+      'Printing / Mktg Materials': [0, 0, 507.98, 0, 0, 741.12, 318.94, 0, 0, 0, 0, 0],
+      'Direct Mail':               [925, 0, 925, 0, 925, 925, 925, 925, 0, 0, 0, 0],
+      'Billboards / OOH':          [0, 425, 425, 425, 425, 775, 425, 1275, 425, 425, 750, 750],
+      'Digital Ad Spend':          [0, 0, 402, 597, 580, 612, 546, 406, 241.28, 309.54, 496.27, 345.98],
+      'Radio':                     [0, 0, 0, 0, 0, 0, 0, 0, 0, 887.05, 0, 0],
+      'Sponsorship / Events':      [0, 0, 0, 0, 0, 500, 0, 0, 500, 0, 0, 0],
+      'Travel':                    [0, 0, 0, 627.4, 0, 0, 1261.84, 0, 0, 0, 0, 0],
+    },
+  },
+  whiteriver: {
+    label: 'White River',
+    color: '#A78BFA',
+    total: 6521.90, sales: 32, cac: 203.81,
+    footprint: '~331 serviceable addresses', activations2025: 25, penetration: '~22%',
+    monthlyTotals: [457.68, 514.72, 457.65, 504.09, 995.54, 294.93, 169.5, 331.09, 367.25, 1223.81, 838.39, 367.25],
+    monthlySales:  [1, 3, 4, 1, 2, 6, 0, 1, 6, 3, 3, 2],
+    monthlyCAC:    [457.68, 171.57, 114.41, 504.09, 497.77, 49.16, null, 331.09, 61.21, 407.94, 279.46, 183.63],
+    expenses: {
+      'Direct Mail':         [276.18, 0, 0, 280.35, 0, 0, 0, 0, 0, 0, 0, 0],
+      'Billboards / OOH':    [0, 0, 0, 0, 0, 0, 0, 0, 0, 730, 0, 0],
+      'Travel':              [0, 0, 0, 0, 588.01, 0, 0, 0, 0, 0, 0, 0],
+      'Commission/Ambassador':[181.5, 514.72, 457.65, 223.74, 407.53, 294.93, 169.5, 331.09, 367.25, 493.81, 838.39, 367.25],
+    },
+  },
+  rainyriver: {
+    label: 'Rainy River',
+    color: '#F87171',
+    total: 947.29, sales: 0, cac: null,
+    footprint: '~483 homes (initial zone)', activations2025: 0, penetration: 'Launch 2026',
+    monthlyTotals: [0, 0, 0, 0, 0, 0, 900, 47.29, 0, 0, 0, 0],
+    monthlySales:  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    monthlyCAC:    [null, null, null, null, null, null, null, null, null, null, null, null],
+    expenses: {
+      'Printing / Mktg Materials': [0, 0, 0, 0, 0, 0, 0, 47.29, 0, 0, 0, 0],
+      'Direct Mail':               [0, 0, 0, 0, 0, 0, 900, 0, 0, 0, 0, 0],
+    },
+  },
+};
+
+/* ═══════════════════════════════════════════════
+   DIRECT MAIL TRACKER — 2025
+   TO UPDATE: Add new objects to this array
+   ═══════════════════════════════════════════════ */
+const DIRECT_MAIL = [
+  { market:'Haileybury', campaign:'$69 Internet', drop:1, volume:1500, cost:925, pageViews:285, qrScans:38, signups:4, notes:'' },
+  { market:'Haileybury', campaign:'$69 Internet', drop:2, volume:1500, cost:925, pageViews:213, qrScans:23, signups:2, notes:'' },
+  { market:'White River', campaign:'$89 Internet', drop:1, volume:203, cost:276, pageViews:66, qrScans:3, signups:8, notes:'' },
+  { market:'Haileybury', campaign:'$69 Internet', drop:3, volume:1500, cost:925, pageViews:216, qrScans:17, signups:4, notes:'' },
+  { market:'Haileybury', campaign:'Internet + TV', drop:4, volume:1500, cost:925, pageViews:169, qrScans:16, signups:7, notes:'' },
+  { market:'Rainy River', campaign:'Market Introduction', drop:1, volume:305, cost:375, pageViews:220, qrScans:51, signups:41, notes:'Form enrollment, not actual sign-ups' },
+  { market:'Haileybury', campaign:'AHSIP', drop:5, volume:1500, cost:925, pageViews:162, qrScans:8, signups:10, notes:'' },
+  { market:'Haileybury', campaign:'AHSIP', drop:6, volume:1500, cost:925, pageViews:199, qrScans:6, signups:5, notes:'' },
+  { market:'Haileybury', campaign:'AHSIP', drop:7, volume:1500, cost:925, pageViews:160, qrScans:2, signups:2, notes:'' },
+  { market:'York Region', campaign:'Personalized Mailer', drop:1, volume:970, cost:1382.39, pageViews:559, qrScans:21, signups:14, notes:'Troi Mail' },
+  { market:'Rainy River', campaign:'Market Introduction', drop:2, volume:305, cost:375, pageViews:96, qrScans:14, signups:3, notes:'' },
+  { market:'York Region', campaign:'Personalized Mailer', drop:2, volume:970, cost:1382.39, pageViews:526, qrScans:30, signups:15, notes:'Troi Mail' },
+];
+
+/* ═══════════════════════════════════════════════
+   2026 BUDGET ESTIMATE — BROOKS, ALBERTA
+   Source: GF_Brooks_2026_Expense_Estimate_v2
+   TO UPDATE: Edit monthly values below
+   ═══════════════════════════════════════════════ */
+const BUDGET_2026 = [
+  { category: 'Meta Ads (Always-on)', color: '#38BDF8',
+    monthly: [1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500,1500] },
+  { category: 'Sparrow Arena Rink Board', color: '#34D399',
+    monthly: [0,750,0,0,0,0,0,0,0,0,0,0] },
+  { category: 'Door Hangers', color: '#FBBF24',
+    monthly: [0,895,0,0,0,537,0,0,358,0,0,0] },
+  { category: 'Pull-up Banner', color: '#A78BFA',
+    monthly: [0,267.40,0,0,0,0,0,0,0,0,0,0] },
+  { category: 'Other Print Materials', color: '#F87171',
+    monthly: [250,0,0,250,0,0,250,0,0,250,0,0] },
+  { category: 'Events & Activations', color: '#FB923C',
+    monthly: [0,0,0,0,500,500,500,500,250,250,0,0] },
+  { category: 'Reseller Enablement', color: '#22D3EE',
+    monthly: [0,0,1500,0,0,0,0,0,0,0,0,0] },
+];
+
+/* ═══════════════════════════════════════════════
+   STRATEGIES
+   ═══════════════════════════════════════════════ */
+const STRATEGIES = {
+  brooks: {
+    label: 'Brooks, Alberta',
+    version: 'v2.0 — April 2026',
+    subtitle: 'Mature market · City-wide footprint · Always-on + Thaw Blitz model',
+    color: '#38BDF8',
+    kpis: [
+      { label: 'Dwellings', val: '5,140' },
+      { label: '2025 Activations', val: '222' },
+      { label: '2026 Activation Target', val: '500' },
+      { label: 'Gross Sales Required', val: '625' },
+      { label: 'Current Penetration', val: '17.5%' },
+      { label: 'Target Penetration', val: '27.2%' },
+    ],
+    pillars: [
+      { icon: '📡', title: 'True Fibre Reliability', text: 'Fewer slowdowns vs shared neighbourhood tech. Core message for Rogers switchers.' },
+      { icon: '⬆️', title: 'Strong Upload Performance', text: 'Better for WFH, video calls, gaming, and multi-device households.' },
+      { icon: '🏘️', title: 'Local Trust', text: 'Visible in community, clear install expectations, responsive support.' },
+      { icon: '🔄', title: 'Switching Made Easy', text: 'Clear steps, optional credits, Quick Connect available in winter.' },
+    ],
+    programs: [
+      'Always-on door-to-door engine (year-round core)',
+      'Q2–Q3 "Thaw Blitz": OOH + paid social + radio + events + direct mail',
+      'Paid Meta Ads: $1,500/mo always-on lead gen + retargeting',
+      'Sparrow Arena rink board — local hub presence',
+      'Reseller channel launch by end Q1 / early Q2',
+      'Win-back engine for cold-fibered + prior leads',
+      'Quick Connect in winter to maintain pipeline velocity',
+      '10 events/activations @ ~$250/event (Q2–Q3 heavy)',
+    ],
+  },
+  yorknet: {
+    label: 'YorkNet — York Region',
+    version: 'v2.0 — 2026',
+    subtitle: 'UBF footprint · 60-day activation windows · D2D primary engine',
+    color: '#34D399',
+    kpis: [
+      { label: 'Eligible Addresses', val: '3,332' },
+      { label: '2025 D2D Homes Sold', val: '753' },
+      { label: 'Active Accounts', val: '358' },
+      { label: 'Contact Rate Target', val: '70%+' },
+      { label: 'Penetration Target', val: '50–60%' },
+      { label: '60-Day Conv. Target', val: '35–45%' },
+    ],
+    pillars: [
+      { icon: '🚪', title: 'D2D Three-Attempt Protocol', text: 'Different dayparts per attempt. No answered door stays missed.' },
+      { icon: '📬', title: 'Monthly Direct Mail', text: 'Personalized mailers to all eligible addresses every month.' },
+      { icon: '🏒', title: 'Community Hub / Arena Ads', text: 'Rink boards and hub posters for always-on local visibility.' },
+      { icon: '📋', title: 'Consent Capture', text: 'Capture phone + email for 60–75% of "not interested" dispositions.' },
+    ],
+    programs: [
+      'D2D "60-Day Activation" engine — primary conversion channel',
+      'Monthly personalized direct mail to all eligible homes',
+      'Community hub and arena advertising',
+      'Door hangers on every unanswered home',
+      'Targeted PPC (limited, as footprint is geographically concentrated)',
+      'Email marketing follow-up cadence for consented leads',
+      'Add sales capacity when activation windows expand',
+    ],
+  },
+  haileybury: {
+    label: 'Temiskaming Shores (Haileybury)',
+    version: 'v1.1 — February 2026',
+    subtitle: 'Competitive market · D2D restrictions · AHSIP-anchored approach',
+    color: '#FBBF24',
+    kpis: [
+      { label: 'Eligible Addresses', val: '1,282' },
+      { label: '2025 Activations', val: '41' },
+      { label: 'Current Penetration', val: '3.2%' },
+      { label: '2026 Activation Target', val: '120' },
+      { label: 'Main Competitors', val: 'Eastlink, NorthernTel' },
+      { label: '2025 Sales', val: '87' },
+    ],
+    pillars: [
+      { icon: '📚', title: 'Information-First D2D', text: 'Compliant education/info-sharing approach per Temiskaming Shores D2D restrictions.' },
+      { icon: '💌', title: 'Direct Mail Cadence', text: 'Regular drops to entire 1,282-home footprint. 7 drops completed in 2025.' },
+      { icon: '📺', title: 'Digital + OOH Always-on', text: 'Billboards + Meta Ads running Q1–Q4. Radio test in October.' },
+      { icon: '🤝', title: 'AHSIP Positioning', text: 'Leverage Ontario Accelerated High-Speed program context to reduce resistance.' },
+    ],
+    programs: [
+      'Information-first D2D (compliant with local soliciting restrictions)',
+      'Ongoing direct mail campaigns (AHSIP + service offers)',
+      'Billboard advertising year-round',
+      'Meta/Google digital ad spend ongoing',
+      'Events and community sponsorship Q2–Q3',
+      'Radio test (broadcast) — activated Oct 2025',
+      'Email follow-up for permissioned leads',
+    ],
+  },
+  whiteriver: {
+    label: 'White River',
+    version: 'v1.0 — February 2026',
+    subtitle: 'Small market · Ambassador model · Low-cost always-on presence',
+    color: '#A78BFA',
+    kpis: [
+      { label: 'Serviceable Addresses', val: '~331' },
+      { label: 'Total Signups (all time)', val: '104' },
+      { label: '2025 Activations', val: '~25' },
+      { label: '2025 Run Rate', val: '~2/mo' },
+      { label: '2026 Run Rate Target', val: '3/mo' },
+      { label: 'Local Partner', val: 'Northern Emporium' },
+    ],
+    pillars: [
+      { icon: '🤝', title: 'Community Ambassador', text: 'Paid ambassador model for word-of-mouth and local credibility.' },
+      { icon: '📮', title: 'Direct Mail', text: 'Low-cost, addressable drops to tight footprint.' },
+      { icon: '🛒', title: 'Northern Emporium Hub', text: 'Local touchpoint for sign-ups and product info.' },
+      { icon: '🏟️', title: 'Rink Board + Signage', text: 'Arena advertising for consistent local presence.' },
+    ],
+    programs: [
+      'Community Ambassador program (always-on)',
+      'Targeted direct mail to all serviceable addresses',
+      'Northern Emporium local hub partnership',
+      'Rink board advertising',
+      'One major annual sponsorship ("big moment")',
+      'Maintain low-cost posture: ambassador + mail + signage',
+    ],
+  },
+  rainyriver: {
+    label: 'Rainy River',
+    version: 'v1.0 — February 2026',
+    subtitle: 'New market launch · March 2026 · Access Agreements + AHSIP',
+    color: '#F87171',
+    kpis: [
+      { label: 'Initial Footprint', val: '483 homes' },
+      { label: 'Pre-launch Form Submissions', val: '74' },
+      { label: 'Pre-launch Response Rate', val: '~15%' },
+      { label: '3-Month Signup Target', val: '145 (~30%)' },
+      { label: 'Service Launch', val: 'March 2026' },
+      { label: 'Expansion Zones', val: 'McGinnis Creek, Pinewood' },
+    ],
+    pillars: [
+      { icon: '📝', title: 'Access Agreements', text: 'Connect fibre to ALL homes regardless of sign-up. Securing access is the primary conversion lever.' },
+      { icon: '📬', title: 'Direct Mail Launch', text: 'High-frequency mail during drop crew activity window (mid-March onward).' },
+      { icon: '🚧', title: 'Construction as Awareness', text: 'Drop crews in-street are a major visibility moment — match with communications.' },
+      { icon: '📋', title: 'Form → Agreement Pipeline', text: 'Convert pre-launch form submissions into agreements → signups → activations.' },
+    ],
+    programs: [
+      'Mass communication campaign at service launch (March 2026)',
+      'Direct mail to all 483 homes at launch + follow-up drops',
+      'Access Agreement door canvass (not hard-sell)',
+      'Use drop crew activity as PR/awareness moment',
+      'Online form → phone follow-up conversion flow',
+      'Plan expansion: McGinnis Creek + Pinewood next zones',
+    ],
+  },
+};
+
+/* ══════════════════════════════════════
+   CHART.JS DEFAULTS
+   ══════════════════════════════════════ */
+Chart.defaults.color = '#64748B';
+Chart.defaults.borderColor = '#1A2A45';
+Chart.defaults.font.family = "'DM Mono', monospace";
+Chart.defaults.font.size = 11;
+
+const CHART_PALETTE = ['#38BDF8','#34D399','#FBBF24','#A78BFA','#F87171','#FB923C','#22D3EE','#E879F9'];
+
+/* ══════════════════════════════════════
+   TAB NAVIGATION
+   ══════════════════════════════════════ */
+function showTab(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (id === 'markets') renderMarket();
+  if (id === 'strategies') renderStrategy();
+  if (id === 'directmail') renderDM();
+  if (id === 'budget') renderBudget();
+}
+
+/* ══════════════════════════════════════
+   HELPERS
+   ══════════════════════════════════════ */
+const fmt$ = v => v == null ? '—' : '$' + v.toLocaleString('en-CA', {minimumFractionDigits:2, maximumFractionDigits:2});
+const fmtN = v => v == null ? '—' : v.toLocaleString('en-CA');
+const sum = arr => arr.reduce((a,b) => a + (b||0), 0);
+
+function pillClass(market) {
+  const m = { 'Brooks':'blue','YorkNet':'green','York Region':'green','Haileybury':'amber','White River':'purple','Rainy River':'red' };
+  return m[market] || 'blue';
+}
+
+/* ══════════════════════════════════════
+   OVERVIEW PAGE
+   ══════════════════════════════════════ */
+function buildOverview() {
+  // Master spend+sales chart
+  new Chart(document.getElementById('overviewChart'), {
+    type: 'bar',
+    data: {
+      labels: MONTHS,
+      datasets: [
+        { label: 'Total Spend ($)', data: MASTER.totals, backgroundColor: 'rgba(56,189,248,0.25)',
+          borderColor: '#38BDF8', borderWidth: 1.5, yAxisID: 'y' },
+        { label: 'Sales', data: MASTER.sales, type: 'line', borderColor: '#34D399',
+          backgroundColor: 'rgba(52,211,153,0.1)', tension: 0.4, pointRadius: 4, yAxisID: 'y1' },
+      ]
+    },
+    options: {
+      responsive: true, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { labels: { padding: 20 } } },
+      scales: {
+        y: { position: 'left', ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'k' } },
+        y1: { position: 'right', grid: { drawOnChartArea: false }, ticks: { callback: v => v + ' sales' } }
+      }
+    }
+  });
+
+  // Spend by market
+  new Chart(document.getElementById('spendByMarket'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(MARKETS).map(k => MARKETS[k].label.split('(')[0].trim()),
+      datasets: [{ data: Object.keys(MARKETS).map(k => MARKETS[k].total),
+        backgroundColor: Object.keys(MARKETS).map(k => MARKETS[k].color),
+        borderWidth: 2, borderColor: '#0C1528' }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'right' } } }
+  });
+
+  // CAC by market
+  const mkKeys = Object.keys(MARKETS).filter(k => MARKETS[k].cac);
+  new Chart(document.getElementById('cacByMarket'), {
+    type: 'bar',
+    data: {
+      labels: mkKeys.map(k => MARKETS[k].label.split(' ')[0]),
+      datasets: [{ label: 'CAC ($)', data: mkKeys.map(k => MARKETS[k].cac),
+        backgroundColor: mkKeys.map(k => MARKETS[k].color + '55'),
+        borderColor: mkKeys.map(k => MARKETS[k].color), borderWidth: 2, borderRadius: 4 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { callback: v => '$' + v } } }
+    }
+  });
+
+  // CAC Trend
+  new Chart(document.getElementById('cacTrend'), {
+    type: 'line',
+    data: {
+      labels: MONTHS,
+      datasets: [
+        { label: 'Blended CAC', data: MASTER.cac, borderColor: '#FBBF24',
+          backgroundColor: 'rgba(251,191,36,0.1)', tension: 0.4, fill: true, pointRadius: 4 },
+        { label: '$150 Target', data: Array(12).fill(150), borderColor: '#F87171',
+          borderDash: [6,3], pointRadius: 0 }
+      ]
+    },
+    options: {
+      responsive: true,
+      scales: { y: { ticks: { callback: v => '$' + v } } }
+    }
+  });
+
+  // Master table
+  const tbl = document.getElementById('masterTable');
+  const cats = Object.keys(MASTER.expenses);
+  let html = '<thead><tr><th>Expense Category</th>' + MONTHS.map(m => `<th class="num">${m}</th>`).join('') + '<th class="num">TOTAL</th></tr></thead><tbody>';
+  cats.forEach(cat => {
+    const vals = MASTER.expenses[cat];
+    const total = sum(vals);
+    html += `<tr><td class="budget-category">${cat}</td>${vals.map(v => `<td class="num ${v===0?'budget-zero':''}">${v===0?'—':fmt$(v)}</td>`).join('')}<td class="num budget-total">${fmt$(total)}</td></tr>`;
+  });
+  html += `<tr style="background:rgba(56,189,248,0.06)"><td style="color:var(--blue);font-weight:700">TOTAL</td>${MASTER.totals.map(v=>`<td class="num" style="color:var(--blue);font-weight:600">${fmt$(v)}</td>`).join('')}<td class="num" style="color:var(--blue);font-weight:700">${fmt$(sum(MASTER.totals))}</td></tr>`;
+  html += `<tr><td style="color:var(--green);font-weight:600">Sales</td>${MASTER.sales.map(v=>`<td class="num" style="color:var(--green)">${v}</td>`).join('')}<td class="num" style="color:var(--green);font-weight:600">${sum(MASTER.sales)}</td></tr>`;
+  html += `<tr><td style="color:var(--amber);font-weight:600">CAC</td>${MASTER.cac.map(v=>`<td class="num" style="color:var(--amber)">${fmt$(v)}</td>`).join('')}<td class="num" style="color:var(--amber);font-weight:600">${fmt$(sum(MASTER.cac)/12)}</td></tr>`;
+  html += '</tbody>';
+  tbl.innerHTML = html;
+}
+
+/* ══════════════════════════════════════
+   MARKETS PAGE
+   ══════════════════════════════════════ */
+let mktChart1 = null, mktChart2 = null;
+
+function renderMarket() {
+  const key = document.getElementById('marketSelect').value;
+  const m = MARKETS[key];
+  const container = document.getElementById('marketContent');
+
+  if (mktChart1) { mktChart1.destroy(); mktChart1 = null; }
+  if (mktChart2) { mktChart2.destroy(); mktChart2 = null; }
+
+  const avgCAC = m.monthlyCAC.filter(v=>v!=null&&v>0);
+  const avgCACval = avgCAC.length ? (avgCAC.reduce((a,b)=>a+b,0)/avgCAC.length) : null;
+
+  container.innerHTML = `
+    <div class="mkt-stat-grid">
+      <div class="mkt-stat"><div class="label">2025 Total Spend</div><div class="value" style="color:${m.color}">${fmt$(m.total)}</div></div>
+      <div class="mkt-stat"><div class="label">2025 Sales</div><div class="value" style="color:var(--green)">${fmtN(m.sales)}</div></div>
+      <div class="mkt-stat"><div class="label">Avg CAC</div><div class="value" style="color:var(--amber)">${fmt$(m.cac)}</div></div>
+      <div class="mkt-stat"><div class="label">Footprint</div><div class="value" style="font-size:14px;padding-top:4px">${m.footprint}</div></div>
+    </div>
+
+    <div class="chart-grid" style="margin-bottom:16px">
+      <div class="chart-card">
+        <div class="chart-title">Monthly Spend vs Sales — ${m.label}</div>
+        <div class="chart-sub">2025 actuals by month</div>
+        <div class="chart-wrap"><canvas id="mktSpendChart" height="160"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Monthly CAC — ${m.label}</div>
+        <div class="chart-sub">Cost per sale by month · nulls = no sales</div>
+        <div class="chart-wrap"><canvas id="mktCACChart" height="160"></canvas></div>
+      </div>
+    </div>
+
+    <div class="section-label">Expense Breakdown by Category</div>
+    <div class="chart-card">
+      <div class="table-wrap">
+        <table id="mktTable"></table>
+      </div>
+    </div>
+  `;
+
+  // Build market expense table
+  const cats = Object.keys(m.expenses);
+  let tbl = '<thead><tr><th>Category</th>' + MONTHS.map(mo => `<th class="num">${mo}</th>`).join('') + '<th class="num">TOTAL</th></tr></thead><tbody>';
+  cats.forEach(cat => {
+    const vals = m.expenses[cat];
+    const total = sum(vals);
+    tbl += `<tr><td class="budget-category">${cat}</td>${vals.map(v => `<td class="num ${v===0?'budget-zero':''}">${v===0?'—':fmt$(v)}</td>`).join('')}<td class="num budget-total">${fmt$(total)}</td></tr>`;
+  });
+  tbl += `<tr style="background:rgba(56,189,248,0.06)"><td style="color:var(--blue);font-weight:700">TOTAL</td>${m.monthlyTotals.map(v=>`<td class="num" style="color:var(--blue);font-weight:600">${v===0?'—':fmt$(v)}</td>`).join('')}<td class="num" style="color:var(--blue);font-weight:700">${fmt$(m.total)}</td></tr>`;
+  tbl += `<tr><td style="color:var(--green);font-weight:600">Sales</td>${m.monthlySales.map(v=>`<td class="num" style="color:var(--green)">${v===0?'—':v}</td>`).join('')}<td class="num" style="color:var(--green);font-weight:600">${m.sales}</td></tr>`;
+  tbl += '</tbody>';
+  document.getElementById('mktTable').innerHTML = tbl;
+
+  mktChart1 = new Chart(document.getElementById('mktSpendChart'), {
+    type: 'bar',
+    data: {
+      labels: MONTHS,
+      datasets: [
+        { label: 'Spend', data: m.monthlyTotals, backgroundColor: m.color + '33', borderColor: m.color, borderWidth: 1.5, yAxisID: 'y' },
+        { label: 'Sales', data: m.monthlySales, type: 'line', borderColor: '#34D399', tension: 0.4, pointRadius: 3, yAxisID: 'y1' }
+      ]
+    },
+    options: {
+      responsive: true, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { labels: { padding: 16 } } },
+      scales: {
+        y: { position: 'left', ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'k' } },
+        y1: { position: 'right', grid: { drawOnChartArea: false } }
+      }
+    }
+  });
+
+  mktChart2 = new Chart(document.getElementById('mktCACChart'), {
+    type: 'line',
+    data: {
+      labels: MONTHS,
+      datasets: [
+        { label: 'CAC', data: m.monthlyCAC, borderColor: '#FBBF24', backgroundColor: 'rgba(251,191,36,0.08)',
+          fill: true, tension: 0.4, pointRadius: 4, spanGaps: false }
+      ]
+    },
+    options: {
+      responsive: true,
+      scales: { y: { ticks: { callback: v => '$' + v } } }
+    }
+  });
+}
+
+/* ══════════════════════════════════════
+   DIRECT MAIL PAGE
+   ══════════════════════════════════════ */
+let dmChartInst = null;
+
+function renderDM() {
+  const totalSignups = DIRECT_MAIL.reduce((a,r)=>a+r.signups,0);
+  const totalSpend = DIRECT_MAIL.reduce((a,r)=>a+r.cost,0);
+  const avgCPA = totalSignups > 0 ? totalSpend / totalSignups : 0;
+
+  document.getElementById('dm-drops').textContent = DIRECT_MAIL.length;
+  document.getElementById('dm-signups').textContent = totalSignups;
+  document.getElementById('dm-spend').textContent = fmt$(totalSpend);
+  document.getElementById('dm-cpa').textContent = fmt$(avgCPA);
+
+  // DM chart
+  if (dmChartInst) { dmChartInst.destroy(); dmChartInst = null; }
+  const dmEl = document.getElementById('dmChart');
+  if (dmEl) {
+    dmChartInst = new Chart(dmEl, {
+      type: 'bar',
+      data: {
+        labels: DIRECT_MAIL.map((r,i) => r.market.split(' ')[0] + ' #' + r.drop),
+        datasets: [
+          { label: 'Sign-ups', data: DIRECT_MAIL.map(r=>r.signups), backgroundColor: '#38BDF855', borderColor: '#38BDF8', borderWidth: 1.5, yAxisID: 'y' },
+          { label: 'CPA ($)', data: DIRECT_MAIL.map(r => r.signups > 0 ? +(r.cost/r.signups).toFixed(2) : null), type: 'line',
+            borderColor: '#FBBF24', tension: 0.3, pointRadius: 4, yAxisID: 'y1' }
+        ]
+      },
+      options: {
+        responsive: true, interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { labels: { padding: 16 } } },
+        scales: {
+          y: { position: 'left' },
+          y1: { position: 'right', grid: { drawOnChartArea: false }, ticks: { callback: v => '$' + v } }
+        }
+      }
+    });
+  }
+
+  // DM Table
+  const tbl = document.getElementById('dmTable');
+  let html = `<thead><tr><th>Market</th><th>Campaign</th><th class="num">Drop #</th><th class="num">Volume</th><th class="num">Cost</th><th class="num">Page Views</th><th class="num">QR Scans</th><th class="num">Sign-ups</th><th class="num">Conv. Rate</th><th class="num">CPA</th><th>Notes</th></tr></thead><tbody>`;
+  DIRECT_MAIL.forEach(r => {
+    const convRate = r.volume > 0 ? (r.signups/r.volume*100).toFixed(2) + '%' : '—';
+    const cpa = r.signups > 0 ? fmt$(r.cost/r.signups) : '—';
+    const cls = pillClass(r.market);
+    html += `<tr>
+      <td><span class="pill ${cls}">${r.market}</span></td>
+      <td>${r.campaign}</td>
+      <td class="num">${r.drop}</td>
+      <td class="num">${fmtN(r.volume)}</td>
+      <td class="num">${fmt$(r.cost)}</td>
+      <td class="num">${fmtN(r.pageViews)}</td>
+      <td class="num">${fmtN(r.qrScans)}</td>
+      <td class="num" style="color:var(--green)">${r.signups}</td>
+      <td class="num">${convRate}</td>
+      <td class="num" style="color:var(--amber)">${cpa}</td>
+      <td style="font-size:10px;color:var(--text-muted)">${r.notes||''}</td>
+    </tr>`;
+  });
+  html += '</tbody>';
+  tbl.innerHTML = html;
+}
+
+/* ══════════════════════════════════════
+   BUDGET PAGE
+   ══════════════════════════════════════ */
+let bgtChart1 = null, bgtChart2 = null;
+
+function renderBudget() {
+  if (bgtChart1) { bgtChart1.destroy(); bgtChart1 = null; }
+  if (bgtChart2) { bgtChart2.destroy(); bgtChart2 = null; }
+
+  const monthlyTotals = MONTHS.map((_,i) => sum(BUDGET_2026.map(r => r.monthly[i])));
+  const grandTotal = sum(monthlyTotals);
+  const avg = grandTotal / 12;
+  const peak = Math.max(...monthlyTotals);
+  const peakMonth = MONTHS[monthlyTotals.indexOf(peak)];
+
+  document.getElementById('bgt-total').textContent = fmt$(grandTotal);
+  document.getElementById('bgt-avg').textContent = fmt$(avg);
+  document.getElementById('bgt-peak').textContent = fmt$(peak) + ' (' + peakMonth + ')';
+
+  // Stacked bar
+  bgtChart1 = new Chart(document.getElementById('budgetMonthly'), {
+    type: 'bar',
+    data: {
+      labels: MONTHS,
+      datasets: BUDGET_2026.map(row => ({
+        label: row.category,
+        data: row.monthly,
+        backgroundColor: row.color + '99',
+        borderColor: row.color,
+        borderWidth: 1,
+      }))
+    },
+    options: {
+      responsive: true, plugins: { legend: { position: 'right', labels: { font: { size: 10 }, padding: 8 } } },
+      scales: {
+        x: { stacked: true },
+        y: { stacked: true, ticks: { callback: v => '$' + v } }
+      }
+    }
+  });
+
+  // Doughnut
+  const catTotals = BUDGET_2026.map(r => ({ label: r.category, total: sum(r.monthly), color: r.color })).filter(r => r.total > 0);
+  bgtChart2 = new Chart(document.getElementById('budgetPie'), {
+    type: 'doughnut',
+    data: {
+      labels: catTotals.map(r => r.label),
+      datasets: [{ data: catTotals.map(r => r.total),
+        backgroundColor: catTotals.map(r => r.color),
+        borderWidth: 2, borderColor: '#0C1528' }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { font: { size: 10 }, padding: 8 } } } }
+  });
+
+  // Budget Table
+  const tbl = document.getElementById('budgetTable');
+  let html = `<thead><tr><th>Category</th>${MONTHS.map(m=>`<th class="num">${m}</th>`).join('')}<th class="num">TOTAL</th><th class="num">Avg/Mo</th></tr></thead><tbody>`;
+  BUDGET_2026.forEach(row => {
+    const tot = sum(row.monthly);
+    html += `<tr>
+      <td class="budget-category">${row.category}</td>
+      ${row.monthly.map(v=>`<td class="num ${v===0?'budget-zero':''}">${v===0?'—':fmt$(v)}</td>`).join('')}
+      <td class="num budget-total">${fmt$(tot)}</td>
+      <td class="num" style="color:var(--text-muted)">${fmt$(tot/12)}</td>
+    </tr>`;
+  });
+  html += `<tr style="background:rgba(56,189,248,0.06)">
+    <td style="color:var(--blue);font-weight:700">TOTAL</td>
+    ${monthlyTotals.map(v=>`<td class="num" style="color:var(--blue);font-weight:600">${fmt$(v)}</td>`).join('')}
+    <td class="num" style="color:var(--blue);font-weight:700">${fmt$(grandTotal)}</td>
+    <td class="num" style="color:var(--blue)">${fmt$(avg)}</td>
+  </tr>`;
+  html += '</tbody>';
+  tbl.innerHTML = html;
+}
+
+/* ══════════════════════════════════════
+   STRATEGIES PAGE
+   ══════════════════════════════════════ */
+function renderStrategy() {
+  const key = document.getElementById('strategySelect').value;
+  const s = STRATEGIES[key];
+  const container = document.getElementById('strategyContent');
+
+  container.innerHTML = `
+    <div class="strategy-header">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+        <div style="width:10px;height:10px;border-radius:50%;background:${s.color}"></div>
+        <div class="strategy-title">${s.label} — 2026 Strategy</div>
+      </div>
+      <div class="strategy-meta">${s.version} &nbsp;·&nbsp; ${s.subtitle}</div>
+      <div class="strat-kpi-row">
+        ${s.kpis.map(k=>`<div class="strat-kpi"><div class="label">${k.label}</div><div class="val" style="color:${s.color}">${k.val}</div></div>`).join('')}
+      </div>
+    </div>
+
+    <div class="strat-section">
+      <h3>Positioning Pillars</h3>
+      <div class="strategy-pillars">
+        ${s.pillars.map(p=>`
+          <div class="pillar">
+            <div class="pillar-icon">${p.icon}</div>
+            <div class="pillar-title">${p.title}</div>
+            <div class="pillar-text">${p.text}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="strat-section">
+      <h3>Key Programs &amp; Tactics</h3>
+      <ul class="strat-list">
+        ${s.programs.map(p=>`<li>${p}</li>`).join('')}
+      </ul>
+    </div>
+
+    <div class="strat-section" style="border-color:${s.color}33">
+      <h3>Full Strategy Document</h3>
+      <p style="font-size:12px;color:var(--text-muted);line-height:1.7">
+        The complete 2026 strategy document for ${s.label} is available as a Word document in your files library.
+        The above summary captures the key targets, positioning pillars, and active programs.
+        Refer to the source document for channel-level media plans, quarterly roadmaps, and stakeholder notes.
+      </p>
+    </div>
+  `;
+}
+
+/* ══════════════════════════════════════
+   INIT
+   ══════════════════════════════════════ */
+buildOverview();
+renderMarket();
+renderDM();
+renderBudget();
+renderStrategy();
+</script>
+</body>
+</html>
